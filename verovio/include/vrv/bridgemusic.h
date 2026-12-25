@@ -8,6 +8,7 @@
 #ifndef __VRV_BRIDGE_MUSIC_H__
 #define __VRV_BRIDGE_MUSIC_H__
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -84,6 +85,10 @@ struct BridgeMusicOrnament {
     int measure = 0; // index of the measure
     std::string startid; // without the '#'; "" = null
     double tstamp = 0.0; // 0 = null
+    std::string form; // "upper" or "lower" (mordent and turn); "" = null
+    bool delayed = false; // turn played after its note
+    std::optional<int> accidUpper; // written alteration (semitones) of the note above
+    std::optional<int> accidLower; // the same, for the note below
 };
 
 struct BridgeMusicTempo {

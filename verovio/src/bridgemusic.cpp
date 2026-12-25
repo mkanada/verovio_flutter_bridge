@@ -463,11 +463,42 @@ namespace {
     }
 
     // "" when the element carries no @startid, else the id without its '#'
-    std::string StartIdOf(const TimeSpanningInterface *span)
+    std::string StartIdOf(const TimePointInterface *point)
     {
-        std::string startid = span->GetStartid();
+        std::string startid = point->GetStartid();
         if (!startid.empty() && (startid[0] == '#')) startid.erase(0, 1);
         return startid;
+    }
+
+    std::optional<int> AlterationOf(data_ACCIDENTAL_WRITTEN accid)
+    {
+        if (accid == ACCIDENTAL_WRITTEN_NONE) return std::nullopt;
+        return WrittenAlteration(accid);
+    }
+
+    // What the sign says about the notes it stands for: which side comes first, when, and the accidentals
+    // written on it
+    void ReadOrnamentForm(const Object *object, BridgeMusicOrnament &ornament)
+    {
+        const AttOrnamentAccid *accids = NULL;
+        if (object->Is(TRILL)) {
+            accids = vrv_cast<const Trill *>(object);
+        }
+        else if (object->Is(MORDENT)) {
+            const Mordent *mordent = vrv_cast<const Mordent *>(object);
+            accids = mordent;
+            if (mordent->GetForm() == mordentLog_FORM_upper) ornament.form = "upper";
+            if (mordent->GetForm() == mordentLog_FORM_lower) ornament.form = "lower";
+        }
+        else {
+            const Turn *turn = vrv_cast<const Turn *>(object);
+            accids = turn;
+            if (turn->GetForm() == turnLog_FORM_upper) ornament.form = "upper";
+            if (turn->GetForm() == turnLog_FORM_lower) ornament.form = "lower";
+            ornament.delayed = (turn->GetDelayed() == BOOLEAN_true);
+        }
+        ornament.accidUpper = AlterationOf(accids->GetAccidupper());
+        ornament.accidLower = AlterationOf(accids->GetAccidlower());
     }
 
     //------------------------------------------------------------------------
@@ -580,9 +611,10 @@ BridgeMusic ReadBridgeMusic(Doc &doc)
             music.measures.push_back(MeasureOf(measure, index, state));
         }
         else if (object->Is(TRILL) || object->Is(MORDENT) || object->Is(TURN)) {
-            const TimeSpanningInterface *span = object->GetTimeSpanningInterface();
-            const std::string startid = span ? StartIdOf(span) : "";
-            const double tstamp = span ? span->GetTstamp() : 0.0;
+            // The time point, and not the span: only the trill has an end (@endid, @tstamp2)
+            const TimePointInterface *point = object->GetTimePointInterface();
+            const std::string startid = point ? StartIdOf(point) : "";
+            const double tstamp = point ? point->GetTstamp() : 0.0;
             // A control with neither @startid nor @tstamp has no place in the score: left out (§2.9, rule 6)
             if (startid.empty() && (tstamp < 1.0)) {
                 LogWarning("music: %s %s has no @startid or @tstamp, left out of music.json",
@@ -602,6 +634,7 @@ BridgeMusic ReadBridgeMusic(Doc &doc)
             ornament.measure = indexIt->second;
             ornament.startid = startid;
             ornament.tstamp = (tstamp < 1.0) ? 0.0 : tstamp;
+            ReadOrnamentForm(object, ornament);
             music.ornaments.push_back(ornament);
         }
         else if (object->Is(TEMPO)) {

@@ -998,6 +998,10 @@ std::string BridgeWriter::WriteMusic(const BridgeMusic &music)
         out += ",\"measure\":" + std::to_string(ornament.measure);
         out += ",\"startid\":" + NullableString(ornament.startid);
         out += ",\"tstamp\":" + (ornament.tstamp == 0.0 ? std::string("null") : FormatNumber(ornament.tstamp));
+        out += ",\"form\":" + NullableString(ornament.form);
+        out += std::string(",\"delayed\":") + (ornament.delayed ? "true" : "false");
+        out += ",\"accidUpper\":" + (ornament.accidUpper ? std::to_string(*ornament.accidUpper) : std::string("null"));
+        out += ",\"accidLower\":" + (ornament.accidLower ? std::to_string(*ornament.accidLower) : std::string("null"));
         out += "}";
     }
     out += "],\"harmonies\":[";

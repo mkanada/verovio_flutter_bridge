@@ -100,6 +100,8 @@ custa ~22 ms a mais (70 ms de mediana, M05-P). Os números são do binário de
   compasso), `startid` (o id da nota, ou o do `chord` quando a nota é de acorde) e
   `tstamp` (batida a partir de 1). Cada item tem `startid` ou `tstamp`, não nulo.
   Trinado só com `tstamp` (Scarlatti, R-TRINADO) entra com `startid` `null`.
+  Desde 2026-12-25 os mordentes e grupetos saem de fato (antes só os trinados), e cada
+  item traz `form` (`upper`, `lower` ou `null`), `delayed`, `accidUpper` e `accidLower`.
 - **`harmonies`** (regra 7). Uma por `<harmony>`, com `measure`, `staff` (a pauta da
   parte onde está a cifra), `tstamp`, `root`/`rootAlter`, `kind` (texto de `<kind>`,
   sem tradução), `kindText` (o `@text` do `kind`, quando existe; é ele que o desenho

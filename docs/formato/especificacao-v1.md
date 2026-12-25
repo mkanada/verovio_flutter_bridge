@@ -570,7 +570,8 @@ Trecho (um compasso e uma cifra; o arquivo completo é a fixture do M02, descrit
       ]
     }
   ],
-  "ornaments": [ { "id": "wg8qvcs", "kind": "trill", "measure": 1, "startid": "vlc2j9p", "tstamp": null } ],
+  "ornaments": [ { "id": "wg8qvcs", "kind": "trill", "measure": 1, "startid": "vlc2j9p", "tstamp": null,
+      "form": null, "delayed": false, "accidUpper": null, "accidLower": null } ],
   "harmonies": [
     { "id": "j97m9qh", "measure": 1, "staff": 1, "tstamp": 1,
       "root": "C", "rootAlter": 0, "kind": "major-seventh", "kindText": null,
@@ -671,6 +672,15 @@ Trecho (um compasso e uma cifra; o arquivo completo é a fixture do M02, descrit
    esquema):** os 12 trinados do Scarlatti (só `@tstamp`, sem `@startid`) entram, com
    `startid` `null`. Os 2 com `@startid` ganham `measure` e `tstamp` (`null` quando o
    controle não tem `@tstamp`).
+   **O que o sinal diz das notas dele** (EX23, 2026-12-25): `form` é o `@form` do
+   mordente e do grupeto (`"upper"` ou `"lower"`; `null` no trinado e quando a fonte
+   não diz). No mordente é o lado da vizinha (`lower`: o de baixo, o `<mordent>` do
+   MusicXML; `upper`: o `<inverted-mordent>`); no grupeto, a vizinha que vem
+   primeiro. `delayed` é o grupeto que se toca depois da nota (`@delayed`; `false`
+   nos demais). `accidUpper` e `accidLower` são a alteração, em semitons sobre a
+   letra (`-2` a `2`), do acidente escrito no sinal para a nota de cima e a de baixo,
+   ou `null` sem acidente: aí vale o contexto do `pitchpos.json` (§2.8). Eles são os
+   da fonte: com a opção `transpose`, não acompanham a transposição.
 7. **`harmonies`** (D-MUSICA-CIFRA): uma por `<harmony>` da fonte. Medido no M01 e
    no M02: todo `<harmony>` chega ao MEI como `harm` (0 divergências nos arquivos
    com fonte MusicXML).
@@ -1859,3 +1869,4 @@ fermata ficam; nota ligada a um compasso visível continua visível lá.
 | 2026-11-08 | R2 (regras 5 e 6 da §2.9; decisões do usuário de 2026-11-08): **`parts`** passa a depender do formato da fonte (MusicXML: uma entrada por `<part>`; MEI: uma por `staffGrp`, e um `staffGrp` sem `staffGrp` filho é uma parte só, com todas as pautas). **`ornaments`** ganha `measure` e `tstamp`, e `startid` passa a poder ser `null`; cada item tem `startid` ou `tstamp` não nulo (os 12 trinados do Scarlatti, só com `@tstamp`, entram). **`pitchpos`** (esquema): `loc` e `acc` sem `null`, como já dizia §2.8 (M05-P). Mudança não aditiva para quem lê `ornaments`: `measure` e `tstamp` são campos novos e `startid` pode vir `null`; `version` continua `1`. O `.vsb`/JSON único não mudam fora de `music.json`. |
 | 2026-11-08 | M08 (nota para o `zywny-aprendizado`, `docs/nota-para-zywny-musica.md`): sem mudança de forma, `version` continua `1`. Texto corrigido: a R1 (§2.9) e a linha do M07 deixam de tratar `grace` como trocado e dizem que a premissa foi refutada (o importador grava o valor do MEI). Nada mais muda na spec. |
 | 2026-11-17 | AC02 (§2.9, regra 7; pedido do `zywny-aprendizado`, plano AC00): com a opção `transpose`, `root`, `rootAlter`, `bass` e `bassAlter` de `harmonies` passam a sair transpostos, na grafia do `text`. Antes saíam na grafia escrita, enquanto o `text` e a armadura já vinham transpostos. Mudança de **valor** numa carga transposta (sem transposição a saída não muda); o esquema e `version` (continua `1`) não mudam. |
+| 2026-12-25 | `music.json` (§2.9, regra 6; pedido do `zywny-aprendizado`, EX23): **mordentes e grupetos passam a sair em `ornaments`**. Só os trinados saíam: o leitor pedia a `TimeSpanningInterface`, que o `mordent` e o `turn` não têm, e os deixava de fora com aviso, contra o que a regra 6 já dizia. Cada item ganha `form`, `delayed`, `accidUpper` e `accidLower`, para o host escrever o enfeite por extenso. Aditivo: `version` continua `1`; o esquema aceita os itens sem os campos novos (arquivos anteriores). Exige refazer a `libverovio` (Linux, Android, Web). |

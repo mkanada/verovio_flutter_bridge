@@ -720,7 +720,11 @@
         "kind": { "enum": ["trill", "mordent", "turn"] },
         "measure": { "type": "integer", "minimum": 0 },
         "startid": { "type": ["string", "null"], "minLength": 1 },
-        "tstamp": { "type": ["number", "null"], "minimum": 1 }
+        "tstamp": { "type": ["number", "null"], "minimum": 1 },
+        "form": { "enum": ["upper", "lower", null] },
+        "delayed": { "type": "boolean" },
+        "accidUpper": { "type": ["integer", "null"] },
+        "accidLower": { "type": ["integer", "null"] }
       },
       "anyOf": [
         { "properties": { "startid": { "type": "string" } }, "required": ["startid"] },

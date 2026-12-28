@@ -428,7 +428,7 @@ no [`CLAUDE.md`](../../CLAUDE.md).
 | [G08b](G08b-glifos-de-pausa-e-figura.md) | C++: glifos de pausa reservados e `dur`/`dots` no `pitchpos.json` | G08a | — | concluído |
 | [G08c](G08c-referencia-e-vetores-nota-escondida.md) | Referência, varredura do corpus, oráculo e vetores da nota escondida | G08b | D-SUM-NATIVO (só se a varredura falhar) | concluído |
 | [G09](G09-nota-para-zywny-nota-escondida.md) | Nota para o `zywny` (execução Dart fica lá: L02, L03) | G08c | — | concluído |
-| [G10](G10-marcas-de-expressao.md) | Marcas de expressão no `midi.json` (dinâmica, staccato, acento, ligadura de expressão), pedido do EX07 do `zywny-aprendizado` | G01 | D-MARCAS | pendente |
+| [G10](G10-marcas-de-expressao.md) | Marcas de expressão no `music.json` (dinâmica, staccato, acento, ligadura de expressão, arpejo, dedo), pedido do EX07 e do EX24 do `zywny-aprendizado` | G01 | D-MARCAS (tomada: `music.json`) | feito |
 | [G11](G11-pausa-de-compasso-escondido.md) | Esconder um compasso inteiro: a pausa de compasso substituta (regra 8 da §11), pedido do T17 do `zywny-aprendizado` | G08c, G09 | D-SUM-COMPASSO (resolvida: campo `measure.inner`, decisão do usuário) | concluído |
 | [M00](M00-dados-musicais-para-o-aprendizado.md) | **Dados musicais para o `zywny-aprendizado`** (visão geral e passos M01-M08, leitura obrigatória): `music.json` (estrutura, fórmula, armadura e modo, cifras, direções) e `renderToMusicJson` sem layout, para o app não ler o XML | G01, G04c | D-MUSICA-FORMA, D-MUSICA-CIFRA, D-MUSICA-Q | concluído (M06 no zywny); nota para o host em [`nota-para-zywny-musica.md`](../nota-para-zywny-musica.md) |
 

@@ -607,7 +607,14 @@
         "ornaments": { "type": "array", "items": { "$ref": "#/$defs/musicOrnament" } },
         "harmonies": { "type": "array", "items": { "$ref": "#/$defs/musicHarmony" } },
         "directions": { "type": "array", "items": { "$ref": "#/$defs/musicDirection" } },
-        "tempi": { "type": "array", "items": { "$ref": "#/$defs/musicTempo" } }
+        "tempi": { "type": "array", "items": { "$ref": "#/$defs/musicTempo" } },
+        "dynamics": { "type": "array", "items": { "$ref": "#/$defs/musicDynamic" } },
+        "hairpins": { "type": "array", "items": { "$ref": "#/$defs/musicHairpin" } },
+        "slurs": { "type": "array", "items": { "$ref": "#/$defs/musicSlur" } },
+        "staccato": { "type": "array", "items": { "type": "string" } },
+        "accents": { "type": "array", "items": { "type": "string" } },
+        "arpeggios": { "type": "array", "items": { "type": "string" } },
+        "fingerings": { "type": "array", "items": { "$ref": "#/$defs/musicFingering" } }
       },
       "additionalProperties": false
     },
@@ -796,6 +803,49 @@
         "measure": { "type": "integer", "minimum": 0 },
         "bpm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
         "text": { "type": ["string", "null"], "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "musicDynamic": {
+      "type": "object",
+      "required": ["id", "measure", "staff", "startid", "level"],
+      "properties": {
+        "id": { "type": "string" },
+        "measure": { "type": "integer" },
+        "staff": { "type": "integer" },
+        "startid": { "type": ["string", "null"] },
+        "level": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "musicHairpin": {
+      "type": "object",
+      "required": ["id", "staff", "form", "startid", "endid"],
+      "properties": {
+        "id": { "type": "string" },
+        "staff": { "type": "integer" },
+        "form": { "enum": ["cres", "dim"] },
+        "startid": { "type": "string" },
+        "endid": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "musicSlur": {
+      "type": "object",
+      "required": ["id", "startid", "endid"],
+      "properties": {
+        "id": { "type": "string" },
+        "startid": { "type": "string" },
+        "endid": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "musicFingering": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" }
       },
       "additionalProperties": false
     },

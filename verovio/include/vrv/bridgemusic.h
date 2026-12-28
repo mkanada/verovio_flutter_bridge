@@ -135,6 +135,35 @@ struct BridgeMusicDirection {
     std::string text; // the words, joined in document order; never empty
 };
 
+// The expression marks written on the score (§2.9, rule 11; G10). Every id is a note id (a chord is expanded
+// to its notes, or stands as its first note where one note is wanted).
+struct BridgeMusicDynamic {
+    std::string id;
+    int measure = 0; // index of the measure
+    int staff = 1;
+    std::string startid; // the first note at or after the mark; "" = null
+    std::string level; // as written: "p", "mf", "sfz"...; never empty
+};
+
+struct BridgeMusicHairpin {
+    std::string id;
+    int staff = 1;
+    std::string form; // "cres" or "dim"
+    std::string startid; // first note under it
+    std::string endid; // last note under it
+};
+
+struct BridgeMusicSlur {
+    std::string id;
+    std::string startid;
+    std::string endid;
+};
+
+struct BridgeMusicFingering {
+    std::string id; // the note
+    std::string text; // as written; never empty
+};
+
 // The notated musical structure of a document (docs/formato/especificacao-v1.md §2.9, music.json).
 struct BridgeMusic {
     std::vector<BridgeMusicPart> parts;
@@ -143,6 +172,13 @@ struct BridgeMusic {
     std::vector<BridgeMusicHarmony> harmonies;
     std::vector<BridgeMusicDirection> directions;
     std::vector<BridgeMusicTempo> tempi;
+    std::vector<BridgeMusicDynamic> dynamics;
+    std::vector<BridgeMusicHairpin> hairpins;
+    std::vector<BridgeMusicSlur> slurs;
+    std::vector<std::string> staccato; // note ids
+    std::vector<std::string> accents; // note ids
+    std::vector<std::string> arpeggios; // note ids
+    std::vector<BridgeMusicFingering> fingerings;
 
     // The caller omits music.json when there is no measure (same rule as the other documents).
     bool IsEmpty() const { return measures.empty(); }

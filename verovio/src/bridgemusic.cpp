@@ -15,15 +15,21 @@
 
 //----------------------------------------------------------------------------
 
+#include "arpeg.h"
+#include "artic.h"
 #include "attconverter.h"
 #include "chord.h"
 #include "comparison.h"
 #include "dir.h"
 #include "doc.h"
 #include "durationinterface.h"
+#include "dynam.h"
 #include "ending.h"
+#include "fing.h"
 #include "gracegrp.h"
+#include "hairpin.h"
 #include "harm.h"
+#include "horizontalaligner.h"
 #include "keysig.h"
 #include "label.h"
 #include "layer.h"
@@ -32,7 +38,9 @@
 #include "metersig.h"
 #include "mordent.h"
 #include "note.h"
+#include "plistinterface.h"
 #include "scoredef.h"
+#include "slur.h"
 #include "staff.h"
 #include "tempo.h"
 #include "text.h"
@@ -549,6 +557,179 @@ namespace {
         return out;
     }
 
+    //------------------------------------------------------------------------
+    // Expression marks (G10)
+    //------------------------------------------------------------------------
+
+    // Where a note sits, for the controls that carry a @tstamp instead of a note
+    struct PlacedNote {
+        std::string id;
+        int staff = 1;
+        double time = 0.0; // from the start of the measure, in whole notes
+    };
+
+    // The non-grace notes of every measure, by the staff they are written on
+    std::vector<PlacedNote> PlacedNotesOf(const Measure *measure)
+    {
+        std::vector<PlacedNote> notes;
+        for (int i = 0; i < measure->GetChildCount(); ++i) {
+            const Object *child = measure->GetChild(i);
+            if (!child->Is(STAFF)) continue;
+            const Staff *staff = vrv_cast<const Staff *>(child);
+            for (const Object *object : staff->FindAllDescendantsByType(NOTE)) {
+                const Note *note = vrv_cast<const Note *>(object);
+                if (!EventGrace(note).empty()) continue;
+                const Chord *chord = note->IsChordTone();
+                const Alignment *alignment = chord ? chord->GetAlignment() : note->GetAlignment();
+                if (!alignment) continue;
+                notes.push_back({ note->GetID(), WrittenStaff(note, staff->GetN()), alignment->GetTime().ToDouble() });
+            }
+        }
+        return notes;
+    }
+
+    // Time of a @tstamp (beat 1 = 0) in a meter of the given unit
+    double TstampTime(double tstamp, int unit)
+    {
+        return (tstamp - 1.0) / ((unit > 0) ? unit : 4);
+    }
+
+    constexpr double kTimeSlack = 1e-6;
+
+    // The first note at or after `time`, or (`last`) the last one at or before it: on the staff when it has
+    // notes in the measure, else on any staff. "" when there is none.
+    std::string NoteAt(const std::vector<PlacedNote> &notes, int staff, double time, bool last)
+    {
+        const bool onStaff = std::any_of(
+            notes.begin(), notes.end(), [staff](const PlacedNote &n) { return n.staff == staff; });
+        const PlacedNote *best = NULL;
+        for (const PlacedNote &note : notes) {
+            if (onStaff && (note.staff != staff)) continue;
+            if (last ? (note.time > time + kTimeSlack) : (note.time < time - kTimeSlack)) continue;
+            if (!best || (last ? (note.time > best->time) : (note.time < best->time))) best = &note;
+        }
+        return best ? best->id : "";
+    }
+
+    // The note ids an object stands for: itself, or every note of a chord
+    std::vector<std::string> NotesOf(const Object *object)
+    {
+        std::vector<std::string> ids;
+        if (!object) return ids;
+        if (object->Is(NOTE)) {
+            ids.push_back(object->GetID());
+        }
+        else if (object->Is(CHORD)) {
+            for (const Object *note : object->FindAllDescendantsByType(NOTE)) ids.push_back(note->GetID());
+        }
+        return ids;
+    }
+
+    // The note a @startid or @endid stands for (a chord gives its first note); "" when it is not a note
+    std::string NoteOf(const LayerElement *element)
+    {
+        const std::vector<std::string> ids = NotesOf(element);
+        return ids.empty() ? "" : ids.front();
+    }
+
+    // staccato, staccatissimo and spiccato are short; accent and marcato are accented
+    void AddArticulation(const Artic *artic, BridgeMusic &music)
+    {
+        const Object *owner = artic->GetParent();
+        if (!owner) return;
+        const data_ARTICULATION value = artic->GetArticFirst();
+        const bool isShort = (value == ARTICULATION_stacc) || (value == ARTICULATION_stacciss)
+            || (value == ARTICULATION_spicc);
+        const bool isAccent = (value == ARTICULATION_acc) || (value == ARTICULATION_marc);
+        if (!isShort && !isAccent) return;
+        std::vector<std::string> &target = isShort ? music.staccato : music.accents;
+        for (const std::string &id : NotesOf(owner)) target.push_back(id);
+    }
+
+    void AddArpeggio(const Arpeg *arpeg, BridgeMusic &music)
+    {
+        const PlistInterface *plist = arpeg->GetPlistInterface();
+        if (plist && !plist->GetRefs().empty()) {
+            for (const Object *object : plist->GetRefs()) {
+                for (const std::string &id : NotesOf(object)) music.arpeggios.push_back(id);
+            }
+            return;
+        }
+        for (const std::string &id : NotesOf(arpeg->GetStart())) music.arpeggios.push_back(id);
+    }
+
+    // The control of `object` sorted into `music`: the ones that need a note from their @tstamp are resolved
+    // against the notes of the measures, once all of them are read.
+    void AddExpression(const Object *object, const std::map<const Object *, int> &measureIndex,
+        const std::vector<std::vector<PlacedNote>> &placed, const std::vector<BridgeMusicMeasure> &measures,
+        int fallbackStaff, BridgeMusic &music)
+    {
+        const Object *measureObject = object->GetFirstAncestor(MEASURE);
+        const auto indexIt = measureObject ? measureIndex.find(measureObject) : measureIndex.end();
+        if (indexIt == measureIndex.end()) return;
+        const int index = indexIt->second;
+
+        if (object->Is(DYNAM)) {
+            const Dynam *dynam = vrv_cast<const Dynam *>(object);
+            BridgeMusicDynamic entry;
+            entry.id = dynam->GetID();
+            entry.measure = index;
+            entry.staff = StaffOf(dynam->GetStaff(), fallbackStaff);
+            entry.level = PlainText(dynam);
+            if (entry.level.empty()) return;
+            const std::string startid = StartIdOf(dynam);
+            entry.startid = startid.empty()
+                ? NoteAt(placed[index], entry.staff, TstampTime(dynam->GetTstamp(), measures[index].meter.unit), false)
+                : NoteOf(dynam->GetStart());
+            music.dynamics.push_back(entry);
+        }
+        else if (object->Is(HAIRPIN)) {
+            const Hairpin *hairpin = vrv_cast<const Hairpin *>(object);
+            BridgeMusicHairpin entry;
+            entry.id = hairpin->GetID();
+            entry.staff = StaffOf(hairpin->GetStaff(), fallbackStaff);
+            if (hairpin->GetForm() == hairpinLog_FORM_cres) entry.form = "cres";
+            if (hairpin->GetForm() == hairpinLog_FORM_dim) entry.form = "dim";
+            if (entry.form.empty()) return;
+            entry.startid = StartIdOf(hairpin).empty()
+                ? NoteAt(placed[index], entry.staff, TstampTime(hairpin->GetTstamp(), measures[index].meter.unit), false)
+                : NoteOf(hairpin->GetStart());
+            std::string endid = hairpin->GetEndid();
+            if (endid.empty() && hairpin->HasTstamp2()) {
+                const data_MEASUREBEAT end = hairpin->GetTstamp2();
+                const int endIndex = std::min<int>(index + std::max(0, end.first), static_cast<int>(measures.size()) - 1);
+                entry.endid
+                    = NoteAt(placed[endIndex], entry.staff, TstampTime(end.second, measures[endIndex].meter.unit), true);
+            }
+            else {
+                entry.endid = NoteOf(hairpin->GetEnd());
+            }
+            if (entry.startid.empty() || entry.endid.empty()) {
+                LogWarning("music: hairpin %s has no notes under it, left out of music.json", entry.id.c_str());
+                return;
+            }
+            music.hairpins.push_back(entry);
+        }
+        else if (object->Is(SLUR)) {
+            const Slur *slur = vrv_cast<const Slur *>(object);
+            BridgeMusicSlur entry{ slur->GetID(), NoteOf(slur->GetStart()), NoteOf(slur->GetEnd()) };
+            if (entry.startid.empty() || entry.endid.empty()) {
+                LogWarning("music: slur %s does not join two notes, left out of music.json", entry.id.c_str());
+                return;
+            }
+            music.slurs.push_back(entry);
+        }
+        else if (object->Is(ARPEG)) {
+            AddArpeggio(vrv_cast<const Arpeg *>(object), music);
+        }
+        else if (object->Is(FING)) {
+            const Fing *fing = vrv_cast<const Fing *>(object);
+            const std::string id = NoteOf(fing->GetStart());
+            const std::string text = PlainText(fing);
+            if (!id.empty() && !text.empty()) music.fingerings.push_back({ id, text });
+        }
+    }
+
 } // namespace
 
 BridgeMusic ReadBridgeMusic(Doc &doc)
@@ -566,7 +747,8 @@ BridgeMusic ReadBridgeMusic(Doc &doc)
     // Everything else, in document order: a measure precedes its changes, layers and controls, and a
     // scoreDef of a section precedes the measures after it.
     ClassIdsComparison comparison(
-        { SCOREDEF, STAFFDEF, STAFF, MEASURE, KEYSIG, METERSIG, TRILL, MORDENT, TURN, TEMPO, HARM, DIR });
+        { SCOREDEF, STAFFDEF, STAFF, MEASURE, KEYSIG, METERSIG, TRILL, MORDENT, TURN, TEMPO, HARM, DIR, DYNAM,
+            HAIRPIN, SLUR, ARPEG, FING, ARTIC });
     ListOfObjects objects;
     doc.FindAllDescendantsByComparison(&objects, &comparison);
 
@@ -593,6 +775,8 @@ BridgeMusic ReadBridgeMusic(Doc &doc)
 
     ClassIdsComparison changeComparison({ KEYSIG, METERSIG });
     std::map<const Object *, int> measureIndex;
+    std::vector<std::vector<PlacedNote>> placed; // by measure index
+    std::vector<const Object *> expressions;
     for (const Object *object : objects) {
         if (object->Is(KEYSIG) || object->Is(METERSIG)) {
             if (!state.applied.count(object)) ApplyChange(object, state);
@@ -609,6 +793,14 @@ BridgeMusic ReadBridgeMusic(Doc &doc)
             const int index = static_cast<int>(music.measures.size());
             measureIndex[object] = index;
             music.measures.push_back(MeasureOf(measure, index, state));
+            placed.push_back(PlacedNotesOf(measure));
+        }
+        else if (object->Is(DYNAM) || object->Is(HAIRPIN) || object->Is(SLUR) || object->Is(ARPEG)
+            || object->Is(FING)) {
+            expressions.push_back(object);
+        }
+        else if (object->Is(ARTIC)) {
+            AddArticulation(vrv_cast<const Artic *>(object), music);
         }
         else if (object->Is(TRILL) || object->Is(MORDENT) || object->Is(TURN)) {
             // The time point, and not the span: only the trill has an end (@endid, @tstamp2)
@@ -696,6 +888,12 @@ BridgeMusic ReadBridgeMusic(Doc &doc)
             entry.text = text;
             music.directions.push_back(entry);
         }
+    }
+
+    // After every measure: a hairpin may end in a later one
+    const int fallbackStaff = state.staves.empty() ? 1 : *state.staves.begin();
+    for (const Object *object : expressions) {
+        AddExpression(object, measureIndex, placed, music.measures, fallbackStaff, music);
     }
 
     return music;

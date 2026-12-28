@@ -92,5 +92,12 @@ de um arquivo novo. Quem decide é o usuário.
 
 ## Notas de execução
 
-(pendente: nenhum passo executado. Pedido aberto em 2026-10-28, pelo EX07 do
-`zywny-aprendizado`.)
+Feito em 2026-12-27, pelo EX24 do `zywny-aprendizado`, sem commit.
+
+- **D-MARCAS:** as marcas vão no **`music.json`**, não no `midi.json` como se
+  recomendava (decisão do autor). Ids notados, como os enfeites.
+- Campos: `dynamics`, `hairpins`, `slurs`, `staccato`, `accents`, `arpeggios`,
+  `fingerings` (especificação §2.9, regra 10; `schema-v1.json`).
+- A leitura é em `bridgemusic.cpp` (seção G10), sobre o documento, sem tocar no
+  `midifunctor.cpp`: o `midi` de 69 partituras saiu igual ao do binário anterior.
+- Linux, Android e Web recompilados pelos scripts do `zywny-comum`.

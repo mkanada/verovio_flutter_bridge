@@ -745,6 +745,21 @@ Trecho (um compasso e uma cifra; o arquivo completo é a fixture do M02, descrit
    `<metronome>` ou de uma direção de andamento): `bpm` é o `@midi.bpm` (número) ou
    `null`; `text` é o texto desenhado (ex.: `"Andante"`) ou `null`.
 
+10. **As marcas de expressão** (G10; 2026-12-27). Aditivas: um arquivo sem elas vale.
+    Todo id é de **nota** (um acorde vira as notas dele, ou a primeira nota onde
+    cabe uma só).
+    - `dynamics`: um por `dynam`: `measure`, `staff`, `level` (o texto, como
+      `"p"`, `"mf"`, `"sfz"`) e `startid`, a primeira nota a partir da marca (na
+      pauta dela, quando há nota nela no compasso); `null` sem nota depois.
+    - `hairpins`: um por `hairpin`: `staff`, `form` (`"cres"` ou `"dim"`),
+      `startid` (a primeira nota sob a cunha) e `endid` (a última). Sem nota, fica
+      de fora com aviso.
+    - `slurs`: um por `slur` (a ligadura de **expressão**): `startid` e `endid`.
+      A ligadura de valor não entra: o `midi.json` já a une.
+    - `staccato`: as notas com `stacc`, `stacciss` ou `spicc`. `accents`: as com
+      `acc` ou `marc`. `arpeggios`: as notas sob um `arpeg`.
+    - `fingerings`: um por `fing` com nota: `id` e `text`, como escrito.
+
 `version` é `1`, o mesmo do manifest (§2.1); o leitor recusa valor maior (§9).
 
 **Fica fora deste arquivo:**
@@ -754,8 +769,7 @@ Trecho (um compasso e uma cifra; o arquivo completo é a fixture do M02, descrit
   o tempo pelo timemap.
 - Altura, figura e ligadura por nota: estão no `pitchpos.json` (§2.8) e no
   `midi.json` (§2.7); não se duplicam.
-- Dinâmica, pedal, cunha, ligadura de expressão e articulação: `midi.json` e
-  G10.
+- Pedal: `midi.json`. As demais marcas de expressão: regra 10.
 - Quiáltera com razões compostas: `tuplet` leva só a mais interna.
 - Notação mensural, tablatura, percussão, e partes além da primeira (o app só
   usa a primeira; `parts` as lista todas).
@@ -1870,3 +1884,4 @@ fermata ficam; nota ligada a um compasso visível continua visível lá.
 | 2026-11-08 | M08 (nota para o `zywny-aprendizado`, `docs/nota-para-zywny-musica.md`): sem mudança de forma, `version` continua `1`. Texto corrigido: a R1 (§2.9) e a linha do M07 deixam de tratar `grace` como trocado e dizem que a premissa foi refutada (o importador grava o valor do MEI). Nada mais muda na spec. |
 | 2026-11-17 | AC02 (§2.9, regra 7; pedido do `zywny-aprendizado`, plano AC00): com a opção `transpose`, `root`, `rootAlter`, `bass` e `bassAlter` de `harmonies` passam a sair transpostos, na grafia do `text`. Antes saíam na grafia escrita, enquanto o `text` e a armadura já vinham transpostos. Mudança de **valor** numa carga transposta (sem transposição a saída não muda); o esquema e `version` (continua `1`) não mudam. |
 | 2026-12-25 | `music.json` (§2.9, regra 6; pedido do `zywny-aprendizado`, EX23): **mordentes e grupetos passam a sair em `ornaments`**. Só os trinados saíam: o leitor pedia a `TimeSpanningInterface`, que o `mordent` e o `turn` não têm, e os deixava de fora com aviso, contra o que a regra 6 já dizia. Cada item ganha `form`, `delayed`, `accidUpper` e `accidLower`, para o host escrever o enfeite por extenso. Aditivo: `version` continua `1`; o esquema aceita os itens sem os campos novos (arquivos anteriores). Exige refazer a `libverovio` (Linux, Android, Web). |
+| 2026-12-27 | G10 (§2.9, regra 10; pedido do `zywny-aprendizado`, EX24): `music.json` ganha `dynamics`, `hairpins`, `slurs`, `staccato`, `accents`, `arpeggios` e `fingerings`, lidos do `Doc` (D-MARCAS = `music.json`, decisão do usuário de 2026-12-27). O `.mid` e o `midi.json` não mudam. Aditivo: `version` continua `1`. Exige refazer a `libverovio` (Linux, Android, Web). |

@@ -1023,6 +1023,53 @@ std::string BridgeWriter::WriteMusic(const BridgeMusic &music)
         out += ",\"bpm\":" + (tempo.bpm > 0.0 ? FormatNumber(tempo.bpm) : std::string("null"));
         out += ",\"text\":" + NullableString(tempo.text) + "}";
     }
+    out += "],\"dynamics\":[";
+    for (std::size_t d = 0; d < music.dynamics.size(); ++d) {
+        if (d) out += ',';
+        const BridgeMusicDynamic &dynamic = music.dynamics[d];
+        out += "{\"id\":\"" + EscapeJsonString(dynamic.id) + "\"";
+        out += ",\"measure\":" + std::to_string(dynamic.measure);
+        out += ",\"staff\":" + std::to_string(dynamic.staff);
+        out += ",\"startid\":" + NullableString(dynamic.startid);
+        out += ",\"level\":\"" + EscapeJsonString(dynamic.level) + "\"}";
+    }
+    out += "],\"hairpins\":[";
+    for (std::size_t h = 0; h < music.hairpins.size(); ++h) {
+        if (h) out += ',';
+        const BridgeMusicHairpin &hairpin = music.hairpins[h];
+        out += "{\"id\":\"" + EscapeJsonString(hairpin.id) + "\"";
+        out += ",\"staff\":" + std::to_string(hairpin.staff);
+        out += ",\"form\":\"" + hairpin.form + "\"";
+        out += ",\"startid\":\"" + EscapeJsonString(hairpin.startid) + "\"";
+        out += ",\"endid\":\"" + EscapeJsonString(hairpin.endid) + "\"}";
+    }
+    out += "],\"slurs\":[";
+    for (std::size_t s = 0; s < music.slurs.size(); ++s) {
+        if (s) out += ',';
+        const BridgeMusicSlur &slur = music.slurs[s];
+        out += "{\"id\":\"" + EscapeJsonString(slur.id) + "\"";
+        out += ",\"startid\":\"" + EscapeJsonString(slur.startid) + "\"";
+        out += ",\"endid\":\"" + EscapeJsonString(slur.endid) + "\"}";
+    }
+    out += ']';
+    const auto appendIds = [&out](const char *name, const std::vector<std::string> &ids) {
+        out += std::string(",\"") + name + "\":[";
+        for (std::size_t i = 0; i < ids.size(); ++i) {
+            if (i) out += ',';
+            out += '"' + EscapeJsonString(ids[i]) + '"';
+        }
+        out += ']';
+    };
+    appendIds("staccato", music.staccato);
+    appendIds("accents", music.accents);
+    appendIds("arpeggios", music.arpeggios);
+    out += ",\"fingerings\":[";
+    for (std::size_t f = 0; f < music.fingerings.size(); ++f) {
+        if (f) out += ',';
+        const BridgeMusicFingering &fingering = music.fingerings[f];
+        out += "{\"id\":\"" + EscapeJsonString(fingering.id) + "\"";
+        out += ",\"text\":\"" + EscapeJsonString(fingering.text) + "\"}";
+    }
     out += "]}";
     return out;
 }
